@@ -1,98 +1,152 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, Text, View, TextInput, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function App() {
+  const [inputValue, setInputValue] = useState('');
+  const [isCelsiusToFahrenheit, setIsCelsiusToFahrenheit] = useState(true);
 
-export default function HomeScreen() {
+  // Função dedicada para calcular o resultado, facilitando o reaproveitamento
+  const calculateResult = (value: string, toFahrenheit: boolean) => {
+    if (value === '' || value === '-') return '';
+    const numericValue = parseFloat(value);
+    if (isNaN(numericValue)) return '';
+
+    if (toFahrenheit) {
+      return ((numericValue * 9) / 5 + 32).toFixed(2).toString();
+    } else {
+      return (((numericValue - 32) * 5) / 9).toFixed(2).toString();
+    }
+  };
+
+  // O resultado é calculado em tempo real
+  const resultValue = calculateResult(inputValue, isCelsiusToFahrenheit);
+
+  // Função para lidar com a digitação do usuário
+  const handleInputChange = (text: string) => {
+    const formattedText = text.replace(/[^0-9.-]/g, '');
+    setInputValue(formattedText);
+  };
+
+  // Função para inverter as escalas
+  const toggleConversion = () => {
+    // Pega o resultado atual e coloca na caixa de digitação
+    setInputValue(resultValue);
+    // Inverte o modo de conversão
+    setIsCelsiusToFahrenheit(!isCelsiusToFahrenheit);
+  };
+
+  const inputLabel = isCelsiusToFahrenheit ? 'Temperatura em Celsius (°C):' : 'Temperatura em Fahrenheit (°F):';
+  const outputLabel = isCelsiusToFahrenheit ? 'Resultado em Fahrenheit (°F):' : 'Resultado em Celsius (°C):';
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.container}
+    >
+      <View style={styles.card}>
+        <Text style={styles.title}>Conversor de Temperaturas</Text>
+        <Text style={styles.subtitle}>
+          {isCelsiusToFahrenheit ? 'Celsius para Fahrenheit' : 'Fahrenheit para Celsius'}
+        </Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>{inputLabel}</Text>
+          <TextInput
+            style={styles.input}
+            keyboardType="numeric"
+            value={inputValue}
+            onChangeText={handleInputChange}
+            placeholder="Digite o valor aqui..."
+            placeholderTextColor="#aaa"
+          />
+        </View>
+
+        <TouchableOpacity style={styles.swapButton} onPress={toggleConversion}>
+          <Text style={styles.swapButtonText}>⇅ Inverter Escalas</Text>
+        </TouchableOpacity>
+
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>{outputLabel}</Text>
+          <TextInput
+            style={[styles.input, styles.readOnlyInput]}
+            value={resultValue}
+            editable={false}
+            placeholder="O resultado aparecerá aqui"
+            placeholderTextColor="#aaa"
+          />
+        </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  container: {
+    flex: 1,
+    backgroundColor: '#E0F7FA',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
+    padding: 20,
   },
-  stepContainer: {
-    gap: 8,
+  card: {
+    backgroundColor: '#FFFFFF',
+    padding: 25,
+    borderRadius: 15,
+    width: '100%',
+    maxWidth: 400,
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#006064',
+    textAlign: 'center',
+    marginBottom: 5,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#00ACC1',
+    textAlign: 'center',
+    marginBottom: 25,
+    fontWeight: '600',
+  },
+  inputGroup: {
+    marginBottom: 15,
+  },
+  label: {
+    fontSize: 16,
+    color: '#333',
     marginBottom: 8,
+    fontWeight: '500',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  input: {
+    borderWidth: 1,
+    borderColor: '#B2EBF2',
+    backgroundColor: '#F5FCFF',
+    borderRadius: 8,
+    padding: 15,
+    fontSize: 18,
+    color: '#000',
+  },
+  readOnlyInput: {
+    backgroundColor: '#EFEFEF',
+    borderColor: '#CCC',
+    color: '#555',
+  },
+  swapButton: {
+    backgroundColor: '#00ACC1',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  swapButtonText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });
